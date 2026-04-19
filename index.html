@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Controle de Paredes</title>
+
+<style>
+body{
+  margin:0;
+  font-family:Arial;
+  background:linear-gradient(180deg, #0f172a, #020617);
+  color:white;
+}
+
+h2{
+  text-align:center;
+  margin:15px 0;
+}
+
+/* LISTA */
+.container{
+  display:flex;
+  flex-direction:column;
+  gap:15px;
+  padding:15px;
+}
+
+/* CARD */
+.card{
+  background:#1e293b;
+  border-radius:14px;
+  overflow:hidden;
+  cursor:pointer;
+  transition:0.2s;
+  box-shadow:0 4px 10px rgba(0,0,0,0.4);
+}
+
+.card:active{
+  transform:scale(0.97);
+}
+
+.card img{
+  width:100%;
+  height:180px;
+  object-fit:cover;
+}
+
+.card h3{
+  margin:10px;
+}
+
+/* OVERVIEW */
+#overview{
+  display:none;
+  padding:10px;
+}
+
+#overview img.planta{
+  width:100%;
+  max-height:250px;
+  object-fit:contain;
+  border-radius:12px;
+  background:#020617;
+}
+
+.grid-paredes{
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(100px,1fr));
+  gap:10px;
+  margin-top:10px;
+}
+
+.grid-paredes img{
+  width:100%;
+  height:100px;
+  object-fit:cover;
+  border-radius:10px;
+}
+
+/* VIEWER */
+#viewer{
+  display:none;
+  flex-direction:column;
+  height:100vh;
+}
+
+.topbar{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:10px;
+  background:#020617;
+}
+
+/* IMAGEM */
+#imagem{
+  width:100%;
+  height:70vh;
+  object-fit:contain;
+}
+
+/* BOTÕES */
+.controls{
+  display:flex;
+  gap:10px;
+  padding:10px;
+}
+
+button{
+  flex:1;
+  padding:14px;
+  font-size:16px;
+  border:none;
+  border-radius:12px;
+  font-weight:bold;
+}
+
+/* CORES */
+.btn-voltar{ background:#f59e0b; }
+.btn-proximo{ background:#38bdf8; }
+.btn-sair{ background:#ef4444; }
+
+button:active{
+  transform:scale(0.95);
+  opacity:0.8;
+}
+</style>
+</head>
+
+<body>
+
+<h2>Cargas de Concreto</h2>
+
+<div id="home" class="container"></div>
+
+<!-- OVERVIEW -->
+<div id="overview">
+  <button class="btn-voltar" onclick="voltarHome()">⬅ Voltar</button>
+  <h3 id="tituloOverview"></h3>
+
+  <img id="planta" class="planta">
+
+  <h4>Paredes</h4>
+  <div class="grid-paredes" id="miniaturas"></div>
+</div>
+
+<!-- VIEWER -->
+<div id="viewer">
+
+  <div class="topbar">
+    <button class="btn-sair" onclick="voltarOverview()">✖</button>
+    <span id="titulo"></span>
+    <span id="contador"></span>
+  </div>
+
+  <img id="imagem">
+
+  <div class="controls">
+    <button class="btn-voltar" onclick="anterior()">⬅ Anterior</button>
+    <button class="btn-proximo" onclick="proximo()">Próximo ➡</button>
+  </div>
+
+</div>
+
+<script>
+
+// 🔹 5 CARGAS (EDITA AS IMAGENS AQUI)
+const cargas = [
+  { nome:"Carga 1", planta:"img/planta1.png", paredes:["img/c1_p1.png","img/c1_p2.png"] },
+  { nome:"Carga 2", planta:"img/planta2.png", paredes:["img/c2_p1.png","img/c2_p2.png"] },
+  { nome:"Carga 3", planta:"img/planta3.png", paredes:["img/c3_p1.png","img/c3_p2.png"] },
+  { nome:"Carga 4", planta:"img/planta4.png", paredes:["img/c4_p1.png","img/c4_p2.png"] },
+  { nome:"Carga 5", planta:"img/planta5.png", paredes:["img/c5_p1.png","img/c5_p2.png"] }
+];
+
+// ELEMENTOS
+const home = document.getElementById("home");
+const overview = document.getElementById("overview");
+const viewer = document.getElementById("viewer");
+
+const planta = document.getElementById("planta");
+const miniaturas = document.getElementById("miniaturas");
+
+const img = document.getElementById("imagem");
+const titulo = document.getElementById("titulo");
+const contador = document.getElementById("contador");
+
+let cargaAtual = null;
+let index = 0;
+
+// HOME
+cargas.forEach((carga, i)=>{
+  const div = document.createElement("div");
+  div.className = "card";
+
+  div.innerHTML = `
+    <img src="${carga.planta}">
+    <h3>${carga.nome}</h3>
+  `;
+
+  div.onclick = ()=>abrirOverview(i);
+  home.appendChild(div);
+});
+
+// OVERVIEW
+function abrirOverview(i){
+  cargaAtual = cargas[i];
+
+  home.style.display = "none";
+  overview.style.display = "block";
+
+  document.getElementById("tituloOverview").innerText = cargaAtual.nome;
+  planta.src = cargaAtual.planta;
+
+  miniaturas.innerHTML = "";
+
+  cargaAtual.paredes.forEach((p, idx)=>{
+    const m = document.createElement("img");
+    m.src = p;
+    m.onclick = ()=>abrirViewer(idx);
+    miniaturas.appendChild(m);
+  });
+}
+
+// VIEWER
+function abrirViewer(i){
+  index = i;
+
+  overview.style.display = "none";
+  viewer.style.display = "flex";
+
+  titulo.innerText = cargaAtual.nome;
+  atualizar();
+}
+
+function atualizar(){
+  img.src = cargaAtual.paredes[index];
+  contador.innerText = `${index+1}/${cargaAtual.paredes.length}`;
+}
+
+function proximo(){
+  if(index < cargaAtual.paredes.length-1){
+    index++;
+    atualizar();
+  }
+}
+
+function anterior(){
+  if(index > 0){
+    index--;
+    atualizar();
+  }
+}
+
+function voltarHome(){
+  overview.style.display = "none";
+  home.style.display = "flex";
+}
+
+function voltarOverview(){
+  viewer.style.display = "none";
+  overview.style.display = "block";
+}
+
+// SWIPE
+let startX = 0;
+
+img.addEventListener("touchstart", e=>{
+  startX = e.touches[0].clientX;
+});
+
+img.addEventListener("touchend", e=>{
+  let endX = e.changedTouches[0].clientX;
+
+  if(startX - endX > 50) proximo();
+  if(endX - startX > 50) anterior();
+});
+
+</script>
+
+</body>
+</html>
